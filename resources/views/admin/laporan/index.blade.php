@@ -20,14 +20,16 @@
         </div>
     @endif
 
+    <x-laporan.filter-kategori :kategori-laporan="$kategoriLaporan" :kategori-aktif="$kategoriAktif" :belum-terklasifikasi="$belumTerklasifikasi" />
+
     {{-- Laporan List --}}
     @if($laporans->isEmpty())
         <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-12 text-center">
             <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <i data-lucide="inbox" class="w-8 h-8 text-slate-400"></i>
             </div>
-            <h3 class="text-lg font-bold text-slate-900 mb-1">Belum Ada Laporan</h3>
-            <p class="text-slate-500">Belum ada laporan dari pengguna.</p>
+            <h3 class="text-lg font-bold text-slate-900 mb-1">{{ $kategoriAktif !== null ? 'Belum Ada Laporan pada Kategori Ini' : 'Belum Ada Laporan' }}</h3>
+            <p class="text-slate-500">{{ $kategoriAktif !== null ? 'Pilih kategori lain atau tampilkan semua laporan.' : 'Belum ada laporan dari pengguna.' }}</p>
         </div>
     @else
         <div class="space-y-4">
@@ -40,9 +42,7 @@
                         <div class="flex-1">
                             <div class="flex items-center gap-3 mb-2">
                                 <span class="text-sm text-slate-400 font-medium">{{ $laporan->created_at->format('Y-m-d') }}</span>
-                                <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-bold uppercase">
-                                    {{ $laporan->kategori ?? 'PENGEMUDI' }}
-                                </span>
+                                <x-laporan.kategori-badge :laporan="$laporan" />
                             </div>
                             <h3 class="font-bold text-lg text-slate-900">{{ $laporan->judul }}</h3>
                         </div>

@@ -17,6 +17,8 @@ class Laporan extends Model
         'bukti_foto',
         'status',
         'tanggapan_admin',
+        'kategori_keluhan',
+        'klasifikasi_mode',
     ];
 
     /**

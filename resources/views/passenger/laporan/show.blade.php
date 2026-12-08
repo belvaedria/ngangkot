@@ -40,6 +40,13 @@
                             </span>
                         @endif
 
+                        <div class="mb-3">
+                            <x-laporan.kategori-badge :laporan="$laporan" />
+                            @if($laporan->klasifikasi_mode === 'simulasi')
+                                <span class="text-xs text-slate-500 ml-2">Kategori simulasi</span>
+                            @endif
+                        </div>
+
                         <h1 class="text-2xl font-extrabold text-slate-900">{{ $laporan->judul }}</h1>
                         <p class="text-slate-500 text-sm mt-2">
                             Dilaporkan pada {{ $laporan->created_at->format('d F Y, H:i') }} WIB

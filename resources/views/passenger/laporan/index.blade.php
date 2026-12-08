@@ -4,12 +4,12 @@
 @section('title', 'Laporan Saya - Ngangkot')
 
 @section('content')
-<div class="flex-1 overflow-y-auto custom-scroll p-6 md:p-10">
-<div class="bg-slate-50 min-h-screen py-12 px-6">
+<div class="flex-1 overflow-y-auto custom-scroll p-6 md:p-8">
+<div class="bg-slate-50 min-h-screen">
     <div class="max-w-6xl mx-auto">
         
         {{-- Header Section --}}
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-10">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
             <div>
                 <h1 class="text-3xl font-extrabold text-slate-900 mb-2">Laporan Saya</h1>
                 <p class="text-slate-600">Kirim dan pantau laporan terkait layanan angkot di Bandung</p>
@@ -51,12 +51,14 @@
             </div>
         @endif
 
+        <x-laporan.filter-kategori :kategori-laporan="$kategoriLaporan" :kategori-aktif="$kategoriAktif" :belum-terklasifikasi="$belumTerklasifikasi" />
+
         {{-- Stats Cards --}}
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             @php
-                $pending = $laporans->where('status', 'pending')->count();
-                $diproses = $laporans->where('status', 'diproses')->count();
-                $selesai = $laporans->where('status', 'selesai')->count();
+                $pending = $statusCounts['pending'];
+                $diproses = $statusCounts['diproses'];
+                $selesai = $statusCounts['selesai'];
             @endphp
 
             <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
@@ -96,19 +98,25 @@
             </div>
         </div>
 
+        <h2 class="text-sm font-bold text-slate-700 mb-3">{{ $kategoriAktif !== null ? 'Hasil penyaringan' : 'Semua laporan' }} ({{ $laporans->count() }})</h2>
+
         {{-- Laporan List --}}
         @if($laporans->isEmpty())
             <div class="bg-white rounded-3xl p-12 border border-slate-100 shadow-sm text-center">
                 <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
                     <i data-lucide="file-text" class="w-10 h-10 text-slate-400"></i>
                 </div>
-                <h3 class="text-xl font-bold text-slate-900 mb-2">Belum Ada Laporan</h3>
-                <p class="text-slate-500 mb-6">Anda belum membuat laporan apapun. Mulai buat laporan untuk membantu meningkatkan layanan angkot.</p>
+                <h3 class="text-xl font-bold text-slate-900 mb-2">{{ $kategoriAktif !== null ? 'Belum Ada Laporan pada Kategori Ini' : 'Belum Ada Laporan' }}</h3>
+                <p class="text-slate-500 mb-6">{{ $kategoriAktif !== null ? 'Pilih kategori lain atau tampilkan semua laporan.' : 'Anda belum membuat laporan apapun. Mulai buat laporan untuk membantu meningkatkan layanan angkot.' }}</p>
+                @if($kategoriAktif !== null)
+                    <a href="{{ route('passenger.laporan.index') }}" class="inline-flex items-center px-5 py-3 bg-blue-600 text-white font-bold rounded-xl">Tampilkan Semua Laporan</a>
+                @else
                 <a href="{{ route('passenger.laporan.create') }}"
                    class="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-200 hover:bg-blue-700 transition">
                     <i data-lucide="plus" class="w-5 h-5"></i>
                     Buat Laporan Pertama
                 </a>
+                @endif
             </div>
         @else
             <div class="space-y-4">
@@ -176,6 +184,10 @@
                                             @endif
                                         </div>
                                     @endif
+                                </div>
+
+                                <div class="shrink-0">
+                                    <x-laporan.kategori-badge :laporan="$laporan" />
                                 </div>
 
                                 {{-- Bukti Foto --}}
