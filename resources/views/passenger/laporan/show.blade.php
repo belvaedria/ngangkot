@@ -42,9 +42,6 @@
 
                         <div class="mb-3">
                             <x-laporan.kategori-badge :laporan="$laporan" />
-                            @if($laporan->klasifikasi_mode === 'simulasi')
-                                <span class="text-xs text-slate-500 ml-2">Kategori simulasi</span>
-                            @endif
                         </div>
 
                         <h1 class="text-2xl font-extrabold text-slate-900">{{ $laporan->judul }}</h1>

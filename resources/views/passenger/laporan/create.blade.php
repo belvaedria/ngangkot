@@ -34,6 +34,7 @@
                         <li>• Sertakan informasi trayek/angkot jika relevan</li>
                         <li>• Lampirkan bukti foto jika tersedia</li>
                         <li>• Hindari kata-kata kasar atau tidak sopan</li>
+                        <li>• Kategori laporan akan ditentukan otomatis oleh sistem</li>
                     </ul>
                 </div>
             </div>

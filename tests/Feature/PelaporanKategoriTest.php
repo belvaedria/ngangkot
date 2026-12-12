@@ -46,7 +46,9 @@ class PelaporanKategoriTest extends TestCase
         $this->assertSame($user->id, $report->user_id);
         $this->assertSame('pending', $report->status);
         $this->assertSame('tarif', $report->kategori_keluhan);
-        $this->assertSame('simulasi', $report->klasifikasi_mode);
+        $this->assertSame('ml_mnb', $report->klasifikasi_mode);
+        $this->assertNotNull($report->confidence_score);
+        $this->assertGreaterThan(0.35, (float) $report->confidence_score);
         Storage::disk('public')->assertExists($report->bukti_foto);
 
         $this->post(route('passenger.laporan.store'), [
@@ -131,7 +133,8 @@ class PelaporanKategoriTest extends TestCase
         $response->assertOk()->assertViewHas('laporans', fn ($reports) => $reports->modelKeys() === [$tarif->id]);
         $response->assertViewHas('statusCounts', ['pending' => 2, 'diproses' => 1, 'selesai' => 0]);
         $response->assertViewHas('recentUpdates', fn ($reports) => $reports->contains('id', $update->id));
-        $response->assertDontSee('Laporan milik orang lain')->assertSee('Kategori masih dalam mode simulasi.');
+        $response->assertDontSee('Laporan milik orang lain')
+            ->assertDontSee('Kategori masih dalam mode simulasi.');
         $this->get(route('passenger.laporan.index', ['kategori' => 'belum']))
             ->assertOk()->assertViewHas('laporans', fn ($reports) => $reports->modelKeys() === [$legacy->id]);
         $this->assertNull($legacy->fresh()->kategori_keluhan);
@@ -139,21 +142,89 @@ class PelaporanKategoriTest extends TestCase
         $this->get(route('passenger.laporan.index', ['kategori' => ['tarif']]))->assertOk()->assertViewHas('kategoriAktif', null);
     }
 
+    public function test_public_reports_tab_shows_all_statuses_anonymously_without_exposing_owners(): void
+    {
+        $viewer = $this->penumpang();
+        $otherUser = User::factory()->create([
+            'name' => 'Rahasia Pelapor Lain',
+            'email' => 'rahasia.pelapor@ngangkot.test',
+            'role' => 'passenger',
+        ]);
+
+        $this->laporan($otherUser, [
+            'judul' => 'Ongkos sore hari tidak sesuai',
+            'isi' => 'Tarif diminta lebih tinggi pada jalur Cicaheum-Ledeng.',
+            'kategori_keluhan' => 'tarif',
+            'status' => 'pending',
+        ]);
+        $this->laporan($otherUser, [
+            'judul' => 'Kembalian uang pecahan besar kurang',
+            'isi' => 'Uang kembalian dari ongkos angkot tidak diberikan penuh.',
+            'kategori_keluhan' => 'tarif',
+            'status' => 'diproses',
+            'tanggapan_admin' => 'Sedang ditindaklanjuti ke koordinator trayek.',
+        ]);
+        $this->laporan($otherUser, [
+            'judul' => 'Tarif jarak dekat tidak jelas',
+            'isi' => 'Pengemudi meminta tarif tanpa penjelasan di awal.',
+            'kategori_keluhan' => 'tarif',
+            'status' => 'selesai',
+            'tanggapan_admin' => 'Perkiraan tarif tersedia pada halaman Edukasi.',
+        ]);
+        $this->laporan($otherUser, [
+            'judul' => 'Pintu angkot macet saat hujan',
+            'isi' => 'Pintu sulit ditutup rapat saat penumpang naik.',
+            'kategori_keluhan' => 'kondisi_kendaraan',
+            'status' => 'pending',
+        ]);
+
+        $overview = $this->actingAs($viewer)->get(route('passenger.laporan.index', ['tab' => 'publik']));
+        $overview->assertOk()
+            ->assertSee('Kondisi Kendaraan')
+            ->assertDontSee('Kondisi Kendaraan/Fasilitas')
+            ->assertDontSee('Kategori masih dalam mode simulasi.');
+
+        $tarifPublik = $this->actingAs($viewer)->get(route('passenger.laporan.index', [
+            'tab' => 'publik',
+            'kategori' => 'tarif',
+        ]));
+        $tarifPublik->assertOk()
+            ->assertSee('Ongkos sore hari tidak sesuai')
+            ->assertSee('Kembalian uang pecahan besar kurang')
+            ->assertSee('Tarif jarak dekat tidak jelas')
+            ->assertSee('Sedang ditindaklanjuti ke koordinator trayek.')
+            ->assertSee('Perkiraan tarif tersedia pada halaman Edukasi.')
+            ->assertDontSee('Pintu angkot macet saat hujan')
+            ->assertDontSee('Rahasia Pelapor Lain')
+            ->assertDontSee('rahasia.pelapor@ngangkot.test');
+
+        $laporanSaya = $this->actingAs($viewer)->get(route('passenger.laporan.index'));
+        $laporanSaya->assertOk()
+            ->assertDontSee('Ongkos sore hari tidak sesuai')
+            ->assertDontSee('Kembalian uang pecahan besar kurang');
+    }
+
     public function test_admin_can_filter_and_reply_without_changing_classification(): void
     {
         $owner = $this->penumpang();
-        $report = $this->laporan($owner, ['kategori_keluhan' => 'tarif', 'klasifikasi_mode' => 'simulasi']);
+        $report = $this->laporan($owner, ['kategori_keluhan' => 'tarif', 'confidence_score' => 0.8542, 'klasifikasi_mode' => 'ml_mnb']);
         $this->laporan($owner, ['kategori_keluhan' => 'kondisi_kendaraan']);
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->get(route('admin.laporan.index', ['kategori' => 'tarif']))
-            ->assertOk()->assertViewHas('laporans', fn ($reports) => $reports->modelKeys() === [$report->id]);
+            ->assertOk()
+            ->assertViewHas('laporans', fn ($reports) => $reports->modelKeys() === [$report->id])
+            ->assertDontSee('85.42%')
+            ->assertDontSee('85%');
         $this->put(route('admin.laporan.update', $report), ['status' => 'diproses', 'tanggapan' => 'Laporan tarif sedang kami tinjau.'])->assertRedirect();
         $report->refresh();
         $this->assertSame('diproses', $report->status);
         $this->assertSame('Laporan tarif sedang kami tinjau.', $report->tanggapan_admin);
         $this->assertSame('tarif', $report->kategori_keluhan);
         $this->actingAs($owner)->get(route('passenger.laporan.show', $report))
-            ->assertOk()->assertSee('Laporan tarif sedang kami tinjau.')->assertSee('Kategori simulasi');
+            ->assertOk()
+            ->assertSee('Laporan tarif sedang kami tinjau.')
+            ->assertDontSee('Kategori simulasi')
+            ->assertDontSee('85%');
     }
 
     public function test_guest_and_role_restrictions_remain_in_place(): void
@@ -182,9 +253,12 @@ class PelaporanKategoriTest extends TestCase
         $this->seed(LaporanDemoSeeder::class);
         $this->assertSame($before, $existing->fresh()->getAttributes());
         $demo = User::where('email', 'laporan.demo@ngangkot.test')->sole();
+        $warga = User::where('email', 'warga.demo@ngangkot.test')->sole();
         $this->assertSame(5, Laporan::where('user_id', $demo->id)->count());
         $this->assertSame(4, Laporan::where('user_id', $demo->id)->whereNotNull('kategori_keluhan')->count());
-        $this->assertDatabaseCount('laporans', 6);
-        $this->assertDatabaseCount('users', 3);
+        $this->assertSame(4, Laporan::where('user_id', $warga->id)->count());
+        $this->assertSame(4, Laporan::where('user_id', $warga->id)->whereNotNull('kategori_keluhan')->count());
+        $this->assertDatabaseCount('laporans', 10);
+        $this->assertDatabaseCount('users', 4);
     }
 }

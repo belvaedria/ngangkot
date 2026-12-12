@@ -1,0 +1,92 @@
+{
+  "dataset_total": 256,
+  "train_size": 204,
+  "test_size": 52,
+  "vocab_size": 692,
+  "categories_order": [
+    "tarif",
+    "perilaku_pengemudi",
+    "waktu_ngetem",
+    "kondisi_kendaraan"
+  ],
+  "confusion_matrix": [
+    [
+      12,
+      1,
+      0,
+      0
+    ],
+    [
+      3,
+      9,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      13,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      12
+    ]
+  ],
+  "test_accuracy": 0.8846,
+  "test_macro_precision": 0.8946,
+  "test_macro_recall": 0.8846,
+  "test_macro_f1": 0.8833,
+  "cv5_accuracy_mean": 0.8556,
+  "cv5_accuracy_std": 0.0358,
+  "cv5_macro_f1_mean": 0.855,
+  "per_class": {
+    "tarif": {
+      "label": "Tarif",
+      "support": 13,
+      "precision": 0.75,
+      "recall": 0.9231,
+      "f1_score": 0.8276
+    },
+    "perilaku_pengemudi": {
+      "label": "Perilaku Pengemudi",
+      "support": 13,
+      "precision": 0.9,
+      "recall": 0.6923,
+      "f1_score": 0.7826
+    },
+    "waktu_ngetem": {
+      "label": "Waktu Ngetem",
+      "support": 13,
+      "precision": 0.9286,
+      "recall": 1.0,
+      "f1_score": 0.963
+    },
+    "kondisi_kendaraan": {
+      "label": "Kondisi Kendaraan",
+      "support": 13,
+      "precision": 1.0,
+      "recall": 0.9231,
+      "f1_score": 0.96
+    }
+  },
+  "sources_breakdown": {
+    "Play Store (MyBluebird)": 43,
+    "Play Store (DAMRI)": 33,
+    "Play Store (Transjakarta)": 27,
+    "Play Store (RedBus)": 24,
+    "Play Store (AccessByKAI)": 24,
+    "Play Store (JakLingko)": 19,
+    "Play Store (inDrive)": 16,
+    "Play Store (Gojek)": 14,
+    "Play Store (Maxim)": 13,
+    "Play Store (Grab)": 13,
+    "Play Store (MitraDarat)": 13,
+    "Kuesioner Awal Ngangkot": 8,
+    "Play Store (KRL_CAccess)": 6,
+    "Play Store (TransMetroDewata)": 2,
+    "Play Store (MetroJabarTrans)": 1
+  }
+}

@@ -11,6 +11,6 @@
     };
 @endphp
 <span {{ $attributes->class(['inline-flex items-center px-3 py-1 rounded-full text-xs font-bold break-words', $warna]) }}
-      aria-label="Kategori{{ $laporan->klasifikasi_mode === 'simulasi' ? ' simulasi' : '' }}: {{ $label }}">
+      aria-label="Kategori: {{ $label }}">
     {{ $label }}
 </span>

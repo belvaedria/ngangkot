@@ -17,46 +17,84 @@ class LaporanController extends Controller
      */
     public function index(Request $request)
     {
-        $laporans = Laporan::where('user_id', Auth::id())
+        $tabAktif = $request->query('tab') === 'publik' ? 'publik' : 'saya';
+        $allOwnLaporans = Laporan::where('user_id', Auth::id())
             ->latest()
             ->get();
+        $totalLaporanSaya = $allOwnLaporans->count();
+        $laporans = $allOwnLaporans;
 
         // Cek apakah ada laporan yang baru diupdate admin (dalam 7 hari terakhir)
-        $recentUpdates = $laporans->filter(function($laporan) {
-            return in_array($laporan->status, ['diproses', 'selesai']) 
+        $recentUpdates = $allOwnLaporans->filter(function ($laporan) {
+            return in_array($laporan->status, ['diproses', 'selesai'])
                 && $laporan->updated_at->gt(now()->subDays(7))
                 && $laporan->tanggapan_admin;
         });
 
-        // Tampilkan notifikasi otomatis jika ada update baru
-        if($recentUpdates->isNotEmpty()) {
+        // Tampilkan notifikasi otomatis jika ada update baru pada tab Laporan Saya
+        if ($tabAktif === 'saya' && $recentUpdates->isNotEmpty()) {
             $count = $recentUpdates->count();
-            $message = $count === 1 
-                ? 'Ada 1 laporan dengan tanggapan baru dari admin!' 
+            $message = $count === 1
+                ? 'Ada 1 laporan dengan tanggapan baru dari admin!'
                 : "Ada {$count} laporan dengan tanggapan baru dari admin!";
-            
+
             session()->flash('info', $message);
         }
 
         // Ringkasan tetap menghitung seluruh laporan sendiri, bukan hanya hasil filter.
         $statusCounts = [
-            'pending' => $laporans->where('status', 'pending')->count(),
-            'diproses' => $laporans->where('status', 'diproses')->count(),
-            'selesai' => $laporans->where('status', 'selesai')->count(),
+            'pending' => $allOwnLaporans->where('status', 'pending')->count(),
+            'diproses' => $allOwnLaporans->where('status', 'diproses')->count(),
+            'selesai' => $allOwnLaporans->where('status', 'selesai')->count(),
         ];
+
         $kategoriLaporan = KlasifikasiKeluhanService::categories();
+        $kategoriCodes = array_keys($kategoriLaporan);
         $kategoriAktif = $request->query('kategori');
-        if (! is_string($kategoriAktif) || ! in_array($kategoriAktif, [...array_keys($kategoriLaporan), 'belum'], true)) {
+        $allowedKategori = $tabAktif === 'publik' ? $kategoriCodes : [...$kategoriCodes, 'belum'];
+        if (! is_string($kategoriAktif) || ! in_array($kategoriAktif, $allowedKategori, true)) {
             $kategoriAktif = null;
         }
-        $belumTerklasifikasi = $laporans->whereNull('kategori_keluhan')->count();
-        if ($kategoriAktif !== null) {
+
+        $belumTerklasifikasi = $allOwnLaporans->whereNull('kategori_keluhan')->count();
+        if ($tabAktif === 'saya' && $kategoriAktif !== null) {
             $laporans = $kategoriAktif === 'belum'
-                ? $laporans->whereNull('kategori_keluhan')->values()
-                : $laporans->where('kategori_keluhan', $kategoriAktif)->values();
+                ? $allOwnLaporans->whereNull('kategori_keluhan')->values()
+                : $allOwnLaporans->where('kategori_keluhan', $kategoriAktif)->values();
         }
 
-        return view('passenger.laporan.index', compact('laporans', 'recentUpdates', 'statusCounts', 'kategoriLaporan', 'kategoriAktif', 'belumTerklasifikasi'));
+        // Data Laporan Publik tanpa memuat user_id ataupun relasi user demi privasi pelapor.
+        $semuaLaporanPublik = Laporan::query()
+            ->select(['id', 'judul', 'isi', 'status', 'kategori_keluhan', 'tanggapan_admin', 'created_at', 'updated_at'])
+            ->whereNotNull('kategori_keluhan')
+            ->latest()
+            ->get();
+
+        $publikCounts = [];
+        $publikAnsweredCounts = [];
+        foreach ($kategoriCodes as $kode) {
+            $perKategori = $semuaLaporanPublik->where('kategori_keluhan', $kode);
+            $publikCounts[$kode] = $perKategori->count();
+            $publikAnsweredCounts[$kode] = $perKategori->filter(fn ($item) => filled($item->tanggapan_admin))->count();
+        }
+
+        $laporanPublik = ($tabAktif === 'publik' && $kategoriAktif !== null)
+            ? $semuaLaporanPublik->where('kategori_keluhan', $kategoriAktif)->values()
+            : collect();
+
+        return view('passenger.laporan.index', compact(
+            'laporans',
+            'recentUpdates',
+            'statusCounts',
+            'kategoriLaporan',
+            'kategoriAktif',
+            'belumTerklasifikasi',
+            'tabAktif',
+            'totalLaporanSaya',
+            'publikCounts',
+            'publikAnsweredCounts',
+            'laporanPublik'
+        ));
     }
 
     /**

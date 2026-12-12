@@ -18,6 +18,7 @@ class Laporan extends Model
         'status',
         'tanggapan_admin',
         'kategori_keluhan',
+        'confidence_score',
         'klasifikasi_mode',
     ];
 
