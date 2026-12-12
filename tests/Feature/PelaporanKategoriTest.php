@@ -49,7 +49,7 @@ class PelaporanKategoriTest extends TestCase
         $this->assertSame('ml_mnb', $report->klasifikasi_mode);
         $this->assertNotNull($report->confidence_score);
         $this->assertGreaterThan(0.35, (float) $report->confidence_score);
-        Storage::disk('public')->assertExists($report->bukti_foto);
+        $this->assertTrue(Storage::disk('public')->exists($report->bukti_foto));
 
         $this->post(route('passenger.laporan.store'), [
             'judul' => 'Informasi perjalanan', 'isi' => 'Pengalaman selama perjalanan perlu ditinjau lebih lanjut.',
@@ -242,7 +242,7 @@ class PelaporanKategoriTest extends TestCase
         $report = $this->laporan($owner, ['bukti_foto' => 'laporan/contoh.png', 'kategori_keluhan' => 'tarif']);
         $this->actingAs($owner)->delete(route('passenger.laporan.destroy', $report))->assertRedirect(route('passenger.laporan.index'));
         $this->assertModelMissing($report);
-        Storage::disk('public')->assertMissing('laporan/contoh.png');
+        $this->assertFalse(Storage::disk('public')->exists('laporan/contoh.png'));
     }
 
     public function test_demo_seeder_is_repeatable_and_does_not_modify_existing_reports(): void
