@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Passenger;
+namespace App\Http\Controllers\Driver;
 
 use App\Http\Controllers\Controller;
 use App\Models\RiwayatPenumpang;
