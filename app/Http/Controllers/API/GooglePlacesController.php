@@ -50,4 +50,38 @@ class GooglePlacesController extends Controller
         } catch (\Illuminate\Http\Client\ConnectionException $e) {}
         return response()->json(['success' => false, 'message' => 'Detail lokasi tidak tersedia.'], 503);
     }
+
+    public function reverse(Request $request)
+    {
+        $data = $request->validate([
+            'lat' => 'required|numeric|between:-90,90',
+            'lng' => 'required|numeric|between:-180,180',
+        ]);
+        $lat = (float) $data['lat'];
+        $lng = (float) $data['lng'];
+        $result = ['lat' => $lat, 'lng' => $lng, 'name' => null, 'address' => null];
+        try {
+            $response = Http::timeout(10)->withHeaders([
+                'X-Goog-Api-Key' => config('services.google_places.key'),
+                'X-Goog-FieldMask' => 'places.displayName,places.formattedAddress,places.location',
+            ])->post('https://places.googleapis.com/v1/places:searchNearby', [
+                'maxResultCount' => 3,
+                'rankPreference' => 'DISTANCE',
+                'languageCode' => 'id',
+                'locationRestriction' => ['circle' => [
+                    'center' => ['latitude' => $lat, 'longitude' => $lng],
+                    'radius' => 30.0,
+                ]],
+            ]);
+            if ($response->successful()) {
+                $place = collect($response->json('places', []))->first(fn ($p) => !empty(data_get($p, 'displayName.text')));
+                if ($place) {
+                    $result['name'] = 'Sekitar '.data_get($place, 'displayName.text');
+                    $result['address'] = data_get($place, 'formattedAddress');
+                }
+                return response()->json(['success' => true, 'data' => $result]);
+            }
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {}
+        return response()->json(['success' => false, 'message' => 'Nama lokasi tidak tersedia.'], 503);
+    }
 }
