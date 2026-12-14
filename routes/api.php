@@ -15,6 +15,8 @@ Route::get(
     [TrayekController::class, 'angkotAktif']
 );
 
+Route::get('/angkot-aktif', [TrayekController::class, 'semuaAngkotAktif']);
+
 // Navigasi
 Route::post(
     '/navigasi/cari',
