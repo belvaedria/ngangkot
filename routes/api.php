@@ -13,3 +13,5 @@ Route::post('/navigasi/cari', [NavigasiController::class, 'searchRoute']);
 
 Route::get('/places/search', [\App\Http\Controllers\API\GooglePlacesController::class, 'search'])->middleware('throttle:60,1');
 Route::get('/places/detail', [\App\Http\Controllers\API\GooglePlacesController::class, 'detail'])->middleware('throttle:60,1');
+
+Route::get('/places/reverse', [\App\Http\Controllers\API\GooglePlacesController::class, 'reverse'])->middleware('throttle:60,1');
