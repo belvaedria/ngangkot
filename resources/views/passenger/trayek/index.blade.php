@@ -52,7 +52,8 @@
           ? 'border-slate-400 bg-slate-100'
           : 'border-slate-200 hover:bg-slate-50'"
       >
-        <div class="font-medium text-slate-800">
+        <div class="font-medium text-slate-800 flex items-center gap-3">
+          <span class="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-white font-bold" :style="{background: routeColor(trayek.warna_angkot)}" x-text="routeNumber(trayek.kode_trayek)"></span>
           <span x-text="trayek.nama_trayek"></span>
         </div>
       </button>
@@ -119,12 +120,12 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                         viewBox="0 0 24 24" fill="none" stroke="white"
                         stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-                      <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+                      <rect x="4" y="3" width="16" height="17" rx="4"/><path d="M4 12h16 M7 20v2 M17 20v2 M8 16h1 M15 16h1"/>
                     </svg>
                   </div>
                   <div>
                     <div class="text-sm font-bold text-slate-900" x-text="a.plat_nomor"></div>
-                    <div class="text-[11px] text-slate-500">Live location tersedia</div>
+                    <div class="text-[11px] text-slate-500"><span x-text="liveTime(a.updated_at)"></span></div>
                   </div>
                 </div>
               </div>
@@ -211,6 +212,14 @@ function trayekPage() {
     activeAngkots: [],
     loadingAktif: false,
     aktifPollId: null,
+    pollGeneration: 0,
+    fetchingGeneration: null,
+    routeNumber(code) { return String(code || '').slice(-2); },
+    routeColor(color) { return /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#2563eb'; },
+    liveTime(value) {
+      const date = new Date(value);
+      return value && !isNaN(date.getTime()) ? 'Live • ' + new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date) + ' WIB' : 'Waktu tidak tersedia';
+    },
 
     angkotLayer: null,
     angkotMarkers: new Map(), // key: angkot id -> marker
@@ -267,6 +276,7 @@ function trayekPage() {
     async toggleArah() {
       if (!this.selectedDetail?.kode_balik) return;
 
+      this.stopPollingAngkotAktif();
       this.isBalik = !this.isBalik;
 
       const kode = this.isBalik
@@ -355,7 +365,7 @@ function trayekPage() {
       },
 
       getAngkotIcon(color) {
-          const c = color || '#2563eb';
+          const c = this.routeColor(color);
           return L.divIcon({
             className: 'angkot-marker',
             html: `
@@ -369,7 +379,7 @@ function trayekPage() {
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
                     viewBox="0 0 24 24" fill="none" stroke="white"
                     stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+                  <rect x="4" y="3" width="16" height="17" rx="4"/><path d="M4 12h16 M7 20v2 M17 20v2 M8 16h1 M15 16h1"/>
                 </svg>
               </div>
             `,
@@ -379,21 +389,25 @@ function trayekPage() {
         },
         
         async fetchAngkotAktif(trayekKode) {
-          this.loadingAktif = true;
+          const generation = this.pollGeneration;
+          if (this.fetchingGeneration === generation) return;
+          this.fetchingGeneration = generation;
           try {
             const res = await fetch(`/api/trayek/${encodeURIComponent(trayekKode)}/angkot-aktif`);
             if (!res.ok) throw new Error('HTTP ' + res.status);
 
             const data = await res.json();
+            if (generation !== this.pollGeneration) return;
             this.activeAngkots = Array.isArray(data) ? data : [];
 
             this.renderAngkotMarkers(this.activeAngkots);
           } catch (e) {
             console.error('Gagal load angkot aktif', e);
+            if (generation !== this.pollGeneration) return;
             this.activeAngkots = [];
             this.renderAngkotMarkers([]);
           } finally {
-            this.loadingAktif = false;
+            if (generation === this.pollGeneration) { this.loadingAktif = false; this.fetchingGeneration = null; }
           }
         },
 
@@ -414,10 +428,12 @@ function trayekPage() {
 
           if (!this.angkotMarkers.has(a.id)) {
             const m = L.marker([lat, lng], { icon }).addTo(this.angkotLayer);
-            m.bindPopup(`<b>${a.plat_nomor}</b>`);
+            m.bindPopup(this.vehiclePopup(a));
             this.angkotMarkers.set(a.id, m);
           } else {
-            this.angkotMarkers.get(a.id).setLatLng([lat, lng]);
+            const marker = this.angkotMarkers.get(a.id);
+            marker.setLatLng([lat, lng]);
+            marker.setPopupContent(this.vehiclePopup(a));
           }
         });
 
@@ -430,6 +446,20 @@ function trayekPage() {
         }
       },
 
+      vehiclePopup(a) {
+        const root = document.createElement('div');
+        const badge = document.createElement('span');
+        badge.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:white;font-weight:bold;background:' + this.routeColor(this.selectedDetail?.warna_angkot);
+        badge.textContent = this.routeNumber(this.selectedDetail?.kode_trayek);
+        const plate = document.createElement('b');
+        plate.textContent = '  ' + a.plat_nomor;
+        const time = document.createElement('div');
+        time.style.marginTop = '8px';
+        time.textContent = '🔴 ' + this.liveTime(a.updated_at);
+        root.append(badge, plate, time);
+        return root;
+      },
+
       startPollingAngkotAktif(trayekKode) {
         this.stopPollingAngkotAktif();
         this.loadingAktif = true;
@@ -438,10 +468,13 @@ function trayekPage() {
         this.aktifPollId = setInterval(() => {
           if (!this.selectedTrayek?.kode_trayek) return;
           this.fetchAngkotAktif(trayekKode);
-        }, 4000);
+        }, 5000);
       },
 
       stopPollingAngkotAktif() {
+        this.pollGeneration++;
+        this.fetchingGeneration = null;
+        this.loadingAktif = false;
         if (this.aktifPollId) {
           clearInterval(this.aktifPollId);
           this.aktifPollId = null;
