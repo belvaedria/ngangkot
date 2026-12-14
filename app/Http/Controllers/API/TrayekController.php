@@ -41,6 +41,17 @@ class TrayekController extends Controller
             ], 404);
     }
 
+    public function semuaAngkotAktif()
+    {
+        return response()->json(Angkot::query()
+            ->where('is_active', true)
+            ->whereNotNull('lat_sekarang')
+            ->whereNotNull('lng_sekarang')
+            ->where('updated_at', '>=', now()->subSeconds(90))
+            ->get(['id', 'kode_trayek', 'plat_nomor', 'lat_sekarang', 'lng_sekarang', 'updated_at']))
+            ->header('Cache-Control', 'no-store');
+    }
+
     public function angkotAktif($trayekKode)
     {
         $trayek = Trayek::where(
