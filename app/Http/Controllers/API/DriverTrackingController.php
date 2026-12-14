@@ -13,14 +13,8 @@ class DriverTrackingController extends Controller
         // Autentikasi sementara khusus development lokal.
         abort_unless(app()->environment('local'), 403);
 
-        $token = (string) config('services.driver_tracking.token');
-
-        abort_unless(
-            $token !== '' &&
-            hash_equals($token, (string) $request->bearerToken()),
-            401,
-            'Token tracking tidak valid.'
-        );
+        // Local prototype only: accept loopback clients without a token.
+        abort_unless(in_array($request->ip(), ['127.0.0.1', '::1'], true), 403);
     }
 
     private function getAngkot(Request $request): Angkot
