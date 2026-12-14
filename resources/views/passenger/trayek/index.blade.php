@@ -106,44 +106,26 @@
 
       {{-- ANGKOT AKTIF --}}
       <div class="pt-2">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
           Angkot Aktif
+          <span x-show="loadingAktif" role="status" aria-label="Memuat angkot aktif">
+            <svg class="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".25"/>
+              <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </span>
         </div>
-
         <template x-if="activeAngkots.length > 0">
-          <div class="space-y-2">
+          <div class="flex flex-wrap gap-2">
             <template x-for="a in activeAngkots" :key="a.id">
-              <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                <div class="flex items-center gap-3">
-                  <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white"
-                      :style="`background:${selectedDetail?.warna_angkot || '#2563eb'};`">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
-                        viewBox="0 0 24 24" fill="none" stroke="white"
-                        stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="4" y="3" width="16" height="17" rx="4"/><path d="M4 12h16 M7 20v2 M17 20v2 M8 16h1 M15 16h1"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <div class="text-sm font-bold text-slate-900" x-text="a.plat_nomor"></div>
-                    <div class="text-[11px] text-slate-500"><span x-text="liveTime(a.updated_at)"></span></div>
-                  </div>
-                </div>
-              </div>
+              <span class="inline-flex whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-800" x-text="a.plat_nomor"></span>
             </template>
           </div>
         </template>
-
         <template x-if="!loadingAktif && activeAngkots.length === 0">
-          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 text-sm font-semibold">
-            Belum ada angkot yang aktif
-          </div>
-        </template>
-
-        <template x-if="loadingAktif">
-          <div class="text-xs text-slate-400">Memuat angkot aktif…</div>
+          <div class="text-xs text-slate-500">Belum ada angkot yang aktif</div>
         </template>
       </div>
-
 
       {{-- DAFTAR JALAN --}}
       <div class="pt-2">
@@ -392,6 +374,7 @@ function trayekPage() {
           const generation = this.pollGeneration;
           if (this.fetchingGeneration === generation) return;
           this.fetchingGeneration = generation;
+          this.loadingAktif = true;
           try {
             const res = await fetch(`/api/trayek/${encodeURIComponent(trayekKode)}/angkot-aktif`);
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -455,7 +438,7 @@ function trayekPage() {
         plate.textContent = '  ' + a.plat_nomor;
         const time = document.createElement('div');
         time.style.marginTop = '8px';
-        time.textContent = '🔴 ' + this.liveTime(a.updated_at);
+        time.textContent = this.liveTime(a.updated_at);
         root.append(badge, plate, time);
         return root;
       },
