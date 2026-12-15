@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Passenger;
 
 use App\Http\Controllers\Controller;
 use App\Models\Laporan;
+use App\Services\KlasifikasiKeluhanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -14,30 +15,86 @@ class LaporanController extends Controller
      * Display a listing of the resource.
      * Menampilkan daftar laporan milik user yang sedang login.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $laporans = Laporan::where('user_id', Auth::id())
+        $tabAktif = $request->query('tab') === 'publik' ? 'publik' : 'saya';
+        $allOwnLaporans = Laporan::where('user_id', Auth::id())
             ->latest()
             ->get();
+        $totalLaporanSaya = $allOwnLaporans->count();
+        $laporans = $allOwnLaporans;
 
         // Cek apakah ada laporan yang baru diupdate admin (dalam 7 hari terakhir)
-        $recentUpdates = $laporans->filter(function($laporan) {
-            return in_array($laporan->status, ['diproses', 'selesai']) 
+        $recentUpdates = $allOwnLaporans->filter(function ($laporan) {
+            return in_array($laporan->status, ['diproses', 'selesai'])
                 && $laporan->updated_at->gt(now()->subDays(7))
                 && $laporan->tanggapan_admin;
         });
 
-        // Tampilkan notifikasi otomatis jika ada update baru
-        if($recentUpdates->isNotEmpty()) {
+        // Tampilkan notifikasi otomatis jika ada update baru pada tab Laporan Saya
+        if ($tabAktif === 'saya' && $recentUpdates->isNotEmpty()) {
             $count = $recentUpdates->count();
-            $message = $count === 1 
-                ? 'Ada 1 laporan dengan tanggapan baru dari admin!' 
+            $message = $count === 1
+                ? 'Ada 1 laporan dengan tanggapan baru dari admin!'
                 : "Ada {$count} laporan dengan tanggapan baru dari admin!";
-            
+
             session()->flash('info', $message);
         }
 
-        return view('passenger.laporan.index', compact('laporans', 'recentUpdates'));
+        // Ringkasan tetap menghitung seluruh laporan sendiri, bukan hanya hasil filter.
+        $statusCounts = [
+            'pending' => $allOwnLaporans->where('status', 'pending')->count(),
+            'diproses' => $allOwnLaporans->where('status', 'diproses')->count(),
+            'selesai' => $allOwnLaporans->where('status', 'selesai')->count(),
+        ];
+
+        $kategoriLaporan = KlasifikasiKeluhanService::categories();
+        $kategoriCodes = array_keys($kategoriLaporan);
+        $kategoriAktif = $request->query('kategori');
+        $allowedKategori = $tabAktif === 'publik' ? $kategoriCodes : [...$kategoriCodes, 'belum'];
+        if (! is_string($kategoriAktif) || ! in_array($kategoriAktif, $allowedKategori, true)) {
+            $kategoriAktif = null;
+        }
+
+        $belumTerklasifikasi = $allOwnLaporans->whereNull('kategori_keluhan')->count();
+        if ($tabAktif === 'saya' && $kategoriAktif !== null) {
+            $laporans = $kategoriAktif === 'belum'
+                ? $allOwnLaporans->whereNull('kategori_keluhan')->values()
+                : $allOwnLaporans->where('kategori_keluhan', $kategoriAktif)->values();
+        }
+
+        // Data Laporan Publik tanpa memuat user_id ataupun relasi user demi privasi pelapor.
+        $semuaLaporanPublik = Laporan::query()
+            ->select(['id', 'judul', 'isi', 'status', 'kategori_keluhan', 'tanggapan_admin', 'created_at', 'updated_at'])
+            ->whereNotNull('kategori_keluhan')
+            ->latest()
+            ->get();
+
+        $publikCounts = [];
+        $publikAnsweredCounts = [];
+        foreach ($kategoriCodes as $kode) {
+            $perKategori = $semuaLaporanPublik->where('kategori_keluhan', $kode);
+            $publikCounts[$kode] = $perKategori->count();
+            $publikAnsweredCounts[$kode] = $perKategori->filter(fn ($item) => filled($item->tanggapan_admin))->count();
+        }
+
+        $laporanPublik = ($tabAktif === 'publik' && $kategoriAktif !== null)
+            ? $semuaLaporanPublik->where('kategori_keluhan', $kategoriAktif)->values()
+            : collect();
+
+        return view('passenger.laporan.index', compact(
+            'laporans',
+            'recentUpdates',
+            'statusCounts',
+            'kategoriLaporan',
+            'kategoriAktif',
+            'belumTerklasifikasi',
+            'tabAktif',
+            'totalLaporanSaya',
+            'publikCounts',
+            'publikAnsweredCounts',
+            'laporanPublik'
+        ));
     }
 
     /**
@@ -53,7 +110,7 @@ class LaporanController extends Controller
      * Store a newly created resource in storage.
      * Menyimpan laporan baru ke database.
      */
-    public function store(Request $request)
+    public function store(Request $request, KlasifikasiKeluhanService $klasifikasi)
     {
         $validated = $request->validate([
             'judul' => 'required|string|max:255',
@@ -80,6 +137,7 @@ class LaporanController extends Controller
             'isi' => $validated['isi'],
             'bukti_foto' => $path,
             'status' => 'pending',
+            ...$klasifikasi->classify($validated['judul'], $validated['isi']),
         ]);
 
         return redirect()
@@ -126,7 +184,7 @@ class LaporanController extends Controller
      * Update the specified resource in storage.
      * Memperbarui laporan yang sudah ada.
      */
-    public function update(Request $request, Laporan $laporan)
+    public function update(Request $request, Laporan $laporan, KlasifikasiKeluhanService $klasifikasi)
     {
         // Pastikan user hanya bisa update laporan miliknya
         if ($laporan->user_id !== Auth::id()) {
@@ -167,6 +225,7 @@ class LaporanController extends Controller
             'judul' => $validated['judul'],
             'isi' => $validated['isi'],
             'bukti_foto' => $path,
+            ...$klasifikasi->classify($validated['judul'], $validated['isi']),
         ]);
 
         return redirect()
