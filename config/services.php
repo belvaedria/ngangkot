@@ -41,4 +41,16 @@ return [
         'token' => env('MAPBOX_TOKEN'),
     ],
 
+    'google_places' => [
+        'key' => env('GOOGLE_PLACES_API_KEY'),
+    ],
+
+'google_geocoding' => [
+    'key' => env('GOOGLE_GEOCODING_API_KEY'),
+],
+
+'driver_tracking' => [
+    'token' => env('DRIVER_TRACKING_TOKEN'),
+],
+
 ];

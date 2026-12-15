@@ -52,7 +52,8 @@
           ? 'border-slate-400 bg-slate-100'
           : 'border-slate-200 hover:bg-slate-50'"
       >
-        <div class="font-medium text-slate-800">
+        <div class="font-medium text-slate-800 flex items-center gap-3">
+          <span class="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-white font-bold" :style="{background: routeColor(trayek.warna_angkot)}" x-text="routeNumber(trayek.kode_trayek)"></span>
           <span x-text="trayek.nama_trayek"></span>
         </div>
       </button>
@@ -105,44 +106,26 @@
 
       {{-- ANGKOT AKTIF --}}
       <div class="pt-2">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
           Angkot Aktif
+          <span x-show="loadingAktif" role="status" aria-label="Memuat angkot aktif">
+            <svg class="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".25"/>
+              <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </span>
         </div>
-
         <template x-if="activeAngkots.length > 0">
-          <div class="space-y-2">
+          <div class="flex flex-wrap gap-2">
             <template x-for="a in activeAngkots" :key="a.id">
-              <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                <div class="flex items-center gap-3">
-                  <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white"
-                      :style="`background:${selectedDetail?.warna_angkot || '#2563eb'};`">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
-                        viewBox="0 0 24 24" fill="none" stroke="white"
-                        stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-                      <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
-                    </svg>
-                  </div>
-                  <div>
-                    <div class="text-sm font-bold text-slate-900" x-text="a.plat_nomor"></div>
-                    <div class="text-[11px] text-slate-500">Live location tersedia</div>
-                  </div>
-                </div>
-              </div>
+              <span class="inline-flex whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-800" x-text="a.plat_nomor"></span>
             </template>
           </div>
         </template>
-
         <template x-if="!loadingAktif && activeAngkots.length === 0">
-          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 text-sm font-semibold">
-            Belum ada angkot yang aktif
-          </div>
-        </template>
-
-        <template x-if="loadingAktif">
-          <div class="text-xs text-slate-400">Memuat angkot aktif…</div>
+          <div class="text-xs text-slate-500">Belum ada angkot yang aktif</div>
         </template>
       </div>
-
 
       {{-- DAFTAR JALAN --}}
       <div class="pt-2">
@@ -211,6 +194,14 @@ function trayekPage() {
     activeAngkots: [],
     loadingAktif: false,
     aktifPollId: null,
+    pollGeneration: 0,
+    fetchingGeneration: null,
+    routeNumber(code) { return String(code || '').slice(-2); },
+    routeColor(color) { return /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#2563eb'; },
+    liveTime(value) {
+      const date = new Date(value);
+      return value && !isNaN(date.getTime()) ? 'Live • ' + new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date) + ' WIB' : 'Waktu tidak tersedia';
+    },
 
     angkotLayer: null,
     angkotMarkers: new Map(), // key: angkot id -> marker
@@ -267,6 +258,7 @@ function trayekPage() {
     async toggleArah() {
       if (!this.selectedDetail?.kode_balik) return;
 
+      this.stopPollingAngkotAktif();
       this.isBalik = !this.isBalik;
 
       const kode = this.isBalik
@@ -355,7 +347,7 @@ function trayekPage() {
       },
 
       getAngkotIcon(color) {
-          const c = color || '#2563eb';
+          const c = this.routeColor(color);
           return L.divIcon({
             className: 'angkot-marker',
             html: `
@@ -369,7 +361,7 @@ function trayekPage() {
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
                     viewBox="0 0 24 24" fill="none" stroke="white"
                     stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+                  <rect x="4" y="3" width="16" height="17" rx="4"/><path d="M4 12h16 M7 20v2 M17 20v2 M8 16h1 M15 16h1"/>
                 </svg>
               </div>
             `,
@@ -379,21 +371,26 @@ function trayekPage() {
         },
         
         async fetchAngkotAktif(trayekKode) {
+          const generation = this.pollGeneration;
+          if (this.fetchingGeneration === generation) return;
+          this.fetchingGeneration = generation;
           this.loadingAktif = true;
           try {
             const res = await fetch(`/api/trayek/${encodeURIComponent(trayekKode)}/angkot-aktif`);
             if (!res.ok) throw new Error('HTTP ' + res.status);
 
             const data = await res.json();
+            if (generation !== this.pollGeneration) return;
             this.activeAngkots = Array.isArray(data) ? data : [];
 
             this.renderAngkotMarkers(this.activeAngkots);
           } catch (e) {
             console.error('Gagal load angkot aktif', e);
+            if (generation !== this.pollGeneration) return;
             this.activeAngkots = [];
             this.renderAngkotMarkers([]);
           } finally {
-            this.loadingAktif = false;
+            if (generation === this.pollGeneration) { this.loadingAktif = false; this.fetchingGeneration = null; }
           }
         },
 
@@ -414,10 +411,12 @@ function trayekPage() {
 
           if (!this.angkotMarkers.has(a.id)) {
             const m = L.marker([lat, lng], { icon }).addTo(this.angkotLayer);
-            m.bindPopup(`<b>${a.plat_nomor}</b>`);
+            m.bindPopup(this.vehiclePopup(a));
             this.angkotMarkers.set(a.id, m);
           } else {
-            this.angkotMarkers.get(a.id).setLatLng([lat, lng]);
+            const marker = this.angkotMarkers.get(a.id);
+            marker.setLatLng([lat, lng]);
+            marker.setPopupContent(this.vehiclePopup(a));
           }
         });
 
@@ -430,6 +429,20 @@ function trayekPage() {
         }
       },
 
+      vehiclePopup(a) {
+        const root = document.createElement('div');
+        const badge = document.createElement('span');
+        badge.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:white;font-weight:bold;background:' + this.routeColor(this.selectedDetail?.warna_angkot);
+        badge.textContent = this.routeNumber(this.selectedDetail?.kode_trayek);
+        const plate = document.createElement('b');
+        plate.textContent = '  ' + a.plat_nomor;
+        const time = document.createElement('div');
+        time.style.marginTop = '8px';
+        time.textContent = this.liveTime(a.updated_at);
+        root.append(badge, plate, time);
+        return root;
+      },
+
       startPollingAngkotAktif(trayekKode) {
         this.stopPollingAngkotAktif();
         this.loadingAktif = true;
@@ -438,10 +451,13 @@ function trayekPage() {
         this.aktifPollId = setInterval(() => {
           if (!this.selectedTrayek?.kode_trayek) return;
           this.fetchAngkotAktif(trayekKode);
-        }, 4000);
+        }, 5000);
       },
 
       stopPollingAngkotAktif() {
+        this.pollGeneration++;
+        this.fetchingGeneration = null;
+        this.loadingAktif = false;
         if (this.aktifPollId) {
           clearInterval(this.aktifPollId);
           this.aktifPollId = null;
