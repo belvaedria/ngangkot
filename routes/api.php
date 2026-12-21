@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\TrayekController;
 use App\Http\Controllers\API\NavigasiController;
+use App\Http\Controllers\API\LokasiTersimpanController;
 use App\Http\Controllers\API\GooglePlacesController;
 use App\Http\Controllers\API\DriverTrackingController;
 use App\Http\Controllers\API\EdukasiController;
@@ -24,7 +25,7 @@ Route::get('/angkot-aktif', [TrayekController::class, 'semuaAngkotAktif']);
 Route::post(
     '/navigasi/cari',
     [NavigasiController::class, 'searchRoute']
-);
+)->middleware('api.token:optional');
 
 // Google Places
 Route::get('/places/search', [
@@ -66,6 +67,11 @@ Route::get('/laporan-foto/{filename}', [LaporanController::class, 'foto']);
 Route::middleware('api.token')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    Route::get('/navigasi/riwayat', [NavigasiController::class, 'history']);
+    Route::get('/lokasi-tersimpan', [LokasiTersimpanController::class, 'index']);
+    Route::post('/lokasi-tersimpan', [LokasiTersimpanController::class, 'store']);
+    Route::delete('/lokasi-tersimpan/{id}', [LokasiTersimpanController::class, 'destroy'])->whereNumber('id');
 
     Route::get('/laporan', [LaporanController::class, 'index']);
     Route::post('/laporan', [LaporanController::class, 'store']);
