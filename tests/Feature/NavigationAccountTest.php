@@ -77,6 +77,50 @@ class NavigationAccountTest extends TestCase
             ->assertJsonPath('next_before', null);
     }
 
+    public function test_address_can_be_saved_by_google_id_without_a_details_request(): void
+    {
+        $owner = $this->passenger('owner');
+        $this->passenger('other');
+        $url = '/api/lokasi-tersimpan';
+        $address = [
+            'name' => 'Rumah',
+            'address' => 'Jalan Gunung Satria No.7, Pasirkaliki, Kota Cimahi, Jawa Barat, Indonesia',
+            'place_id' => str_repeat('A', 300).'==',
+        ];
+
+        $this->withToken('owner')->postJson($url, $address)
+            ->assertCreated()->assertJsonPath('data.place_id', $address['place_id']);
+        $this->assertDatabaseHas('lokasi_tersimpan', $address + [
+            'user_id' => $owner->id, 'lat' => null, 'lng' => null,
+        ]);
+
+        $this->postJson($url, ['name' => 'Nama lain'] + $address)
+            ->assertOk()->assertJsonPath('data.name', 'Rumah');
+        $this->postJson($url, ['place_id' => 'ID_lain'] + $address)->assertCreated();
+        $this->getJson($url)->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.1.address', $address['address']);
+        $this->withToken('other')->getJson($url)->assertJsonCount(0, 'data');
+        $this->postJson($url, $address)->assertCreated();
+    }
+
+    public function test_saved_locations_require_a_place_id_or_a_complete_coordinate_pair(): void
+    {
+        $this->passenger('owner');
+        $url = '/api/lokasi-tersimpan';
+        $address = ['name' => 'Rumah', 'address' => 'Jl. Gunung Satria No.7'];
+        $this->withToken('owner')->postJson($url, $address)
+            ->assertUnprocessable()->assertJsonValidationErrors(['lat', 'lng']);
+        $this->postJson($url, $address + ['place_id' => '../invalid'])
+            ->assertUnprocessable()->assertJsonValidationErrors('place_id');
+        $this->postJson($url, $address + ['place_id' => 'Alamat', 'lat' => -6.9])
+            ->assertUnprocessable()->assertJsonValidationErrors('lng');
+
+        $pin = $address + ['lat' => -6.9, 'lng' => 107.6];
+        $this->postJson($url, $pin)->assertCreated();
+        $this->postJson($url, $pin + ['place_id' => 'Alamat'])->assertOk();
+        $this->getJson($url)->assertJsonCount(1, 'data');
+    }
+
     public function test_places_require_auth_and_are_unique_per_user_without_overwriting_labels(): void
     {
         $url = '/api/lokasi-tersimpan';

@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Http;
 
 class GooglePlacesController extends Controller
 {
+    public const PLACE_ID_RULES = ['string', 'max:1024', 'regex:~^[A-Za-z0-9_+/-]+={0,2}$~D'];
+
     public function search(Request $request)
     {
         $data = $request->validate(['q' => 'required|string|min:3|max:200']);
@@ -32,12 +34,12 @@ class GooglePlacesController extends Controller
 
     public function detail(Request $request)
     {
-        $data = $request->validate(['place_id' => 'required|string|max:255|regex:/^[A-Za-z0-9_-]+$/']);
+        $data = $request->validate(['place_id' => ['required', ...self::PLACE_ID_RULES]]);
         try {
             $response = Http::timeout(10)->withHeaders([
                 'X-Goog-Api-Key' => config('services.google_places.key'),
                 'X-Goog-FieldMask' => 'id,displayName,formattedAddress,location',
-            ])->get('https://places.googleapis.com/v1/places/'.$data['place_id'], ['languageCode' => 'id']);
+            ])->get('https://places.googleapis.com/v1/places/'.rawurlencode($data['place_id']), ['languageCode' => 'id']);
             if ($response->successful() && $response->json('location')) {
                 return response()->json(['success' => true, 'data' => [
                     'place_id' => $response->json('id'),

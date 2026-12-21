@@ -23,18 +23,30 @@ class LokasiTersimpanController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'address' => 'required|string|max:1000',
-            'lat' => 'required|numeric|between:-90,90',
-            'lng' => 'required|numeric|between:-180,180',
+            'place_id' => ['nullable', ...GooglePlacesController::PLACE_ID_RULES],
+            'lat' => 'required_without:place_id|required_with:lng|nullable|numeric|between:-90,90',
+            'lng' => 'required_without:place_id|required_with:lat|nullable|numeric|between:-180,180',
         ]);
 
-        // Repeated taps must preserve the user's custom label.
-        $place = LokasiTersimpan::firstOrCreate([
-            'user_id' => $request->user()->id,
+        $owner = ['user_id' => $request->user()->id];
+        $coordinates = isset($data['lat'], $data['lng']) ? [
             'lat' => round((float) $data['lat'], 7),
             'lng' => round((float) $data['lng'], 7),
-        ], [
+        ] : [];
+
+        // A bookmark can point to a previously saved map pin without a Google ID.
+        if ($coordinates && isset($data['place_id'])) {
+            $existing = LokasiTersimpan::where($owner + $coordinates)->first();
+            if ($existing) {
+                return response()->json(['success' => true, 'data' => $existing]);
+            }
+        }
+
+        $identity = isset($data['place_id']) ? ['place_id' => $data['place_id']] : $coordinates;
+        $place = LokasiTersimpan::firstOrCreate($owner + $identity, [
             'name' => $data['name'],
             'address' => $data['address'],
+            ...$coordinates,
         ]);
 
         return response()->json(['success' => true, 'data' => $place], $place->wasRecentlyCreated ? 201 : 200);
