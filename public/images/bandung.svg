@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#bfdeff"/>
+      <stop offset="1" stop-color="#f0f9ff"/>
+    </linearGradient>
+    <g id="tree">
+      <rect x="-5" y="-36" width="10" height="36" rx="3" fill="#29556c"/>
+      <rect x="-19" y="-89" width="38" height="67" rx="19" fill="#13867a"/>
+      <path d="M0-23v-32l-10-9m10 21 10-10" stroke="#086b66" stroke-linecap="round" stroke-width="4"/>
+    </g>
+    <g id="wing">
+      <path d="M0 0h102v61H0z" fill="#fff"/>
+      <path d="M9 9h85v46H9z" fill="#6286a9"/>
+      <path d="M0 0h101M0 32h101M17 0v60M34 0v60M51 0v60M68 0v60M85 0v60" stroke="#e2edf7" stroke-width="8"/>
+      <path d="M-8 0 9-19h100V0z" fill="#354d78"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h640v320H0z"/>
+  <circle cx="152" cy="94" r="52" fill="#ffe197"/>
+  <path fill="#fff" d="M58 89a19 19 0 0 1 21-18 28 28 0 0 1 53 6 16 16 0 0 1 22 12ZM263 57a20 20 0 0 1 24-17 30 30 0 0 1 56 1 20 20 0 0 1 25 16ZM522 103a17 17 0 0 1 17-16 23 23 0 0 1 43 6 16 16 0 0 1 20 10Z"/>
+  <path fill="#97bdea" d="M0 129 59 101l47 21 66-20 41-26 49 4 79 46 98-17 47 26 110-48 44 17v150H0z"/>
+  <path fill="#659adb" d="m0 166 120-27 51-28 85 47 63-33 43-4 46 27 106 6 75-15 51-23v130H0z"/>
+  <path fill="#4b899d" d="M0 154q80-20 166 11t175 6q117-33 299 0v84H0z"/>
+  <!-- Gedung Sate -->
+  <use href="#wing" x="330" y="171"/>
+  <use href="#wing" transform="translate(600 171) scale(-1 1)"/>
+  <path fill="#fff" d="M430 231V127h70v104z"/>
+  <path d="M465 41v38" stroke="#243f68" stroke-width="3"/>
+  <path d="M465 46v26" stroke="#243f68" stroke-width="7" stroke-dasharray="4 2"/>
+  <path fill="#263f68" d="m465 71 41 29h-82zm-31 39h62l25 20H409z"/>
+  <path d="M437 102h56v8h-56zm5 36h46v10h-46z" fill="#537ca5"/>
+  <path stroke="#fff" stroke-width="4" d="M450 102v48m15-48v48m15-48v48"/>
+  <path fill="#324d78" d="m434 151-22 18h106l-22-18z"/>
+  <path fill="#5076a4" d="M446 231v-32a19 19 0 0 1 38 0v32z"/>
+  <path stroke="#e2edf7" stroke-width="5" d="M465 180v52m-20-32h40"/>
+  <path d="M0 210q74-18 170-11t147 14q82-10 117 12h61q50-25 145-19v51H0z" fill="#31ad85"/>
+  <use href="#tree" x="44" y="243"/>
+  <use href="#tree" x="329" y="239"/>
+  <use href="#tree" x="586" y="241"/>
+  <path d="M0 239h640v10H0z" fill="#b8d2eb"/>
+  <path d="M0 249h640v71H0z" fill="#2c476e"/>
+  <path d="M0 303h640" stroke="#d2e5fa" stroke-width="5" stroke-dasharray="44 29"/>
+  <ellipse cx="218" cy="284" rx="142" ry="8" fill="#172b46"/>
+</svg>

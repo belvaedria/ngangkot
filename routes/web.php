@@ -38,6 +38,7 @@ use App\Http\Controllers\API\TrayekController;
 
 // Welcome / landing
 Route::get('/', [PublicController::class, 'index'])->name('home');
+Route::view('/tentang-kami', 'about')->name('about');
 
 Route::get('/api/trayeks', [TrayekController::class, 'index']);
 Route::get('/api/trayeks/{kode}', [TrayekController::class, 'show']);
