@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -64,6 +65,42 @@ class AuthAndLaporanApiTest extends TestCase
             'email' => $driver->email,
             'password' => 'password123',
         ])->assertForbidden();
+    }
+
+    public function test_missing_token_table_rolls_back_registration_and_hides_database_details(): void
+    {
+        config(['app.debug' => true]);
+        $existing = $this->createPassenger();
+        $registration = [
+            'name' => 'Penumpang',
+            'email' => 'baru@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ];
+        $unavailable = [
+            'success' => false,
+            'message' => 'Layanan akun sedang tidak tersedia. Coba lagi nanti.',
+        ];
+
+        Schema::rename('api_tokens', 'api_tokens_backup');
+        try {
+            $this->postJson('/api/auth/register', $registration)
+                ->assertStatus(503)->assertExactJson($unavailable);
+            $this->assertDatabaseMissing('users', ['email' => $registration['email']]);
+            $this->postJson('/api/auth/login', [
+                'email' => $existing->email,
+                'password' => 'password123',
+            ])->assertStatus(503)->assertExactJson($unavailable);
+        } finally {
+            Schema::rename('api_tokens_backup', 'api_tokens');
+        }
+
+        $this->postJson('/api/auth/register', $registration)->assertCreated();
+        $this->postJson('/api/auth/login', [
+            'email' => $existing->email,
+            'password' => 'password123',
+        ])->assertOk();
+        $this->assertDatabaseCount('api_tokens', 2);
     }
 
     public function test_laporan_publik_menampilkan_semua_status_secara_anonim_tanpa_jargon_ml(): void
