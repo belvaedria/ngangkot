@@ -7,6 +7,7 @@ use App\Models\ApiToken;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -40,13 +41,7 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $plainToken = Str::random(64);
-        ApiToken::create([
-            'user_id' => $user->id,
-            'name' => 'mobile',
-            'token' => hash('sha256', $plainToken),
-            'last_used_at' => now(),
-        ]);
+        $plainToken = $this->issueToken($user);
 
         return response()->json([
             'success' => true,
@@ -74,20 +69,17 @@ class AuthController extends Controller
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ]);
 
-        $user = User::create([
-            'name' => trim($validated['name']),
-            'email' => strtolower(trim($validated['email'])),
-            'password' => Hash::make($validated['password']),
-            'role' => 'passenger',
-        ]);
+        // A failed token insert must not leave a registered email without a session.
+        [$user, $plainToken] = DB::transaction(function () use ($validated) {
+            $user = User::create([
+                'name' => trim($validated['name']),
+                'email' => strtolower(trim($validated['email'])),
+                'password' => Hash::make($validated['password']),
+                'role' => 'passenger',
+            ]);
 
-        $plainToken = Str::random(64);
-        ApiToken::create([
-            'user_id' => $user->id,
-            'name' => 'mobile',
-            'token' => hash('sha256', $plainToken),
-            'last_used_at' => now(),
-        ]);
+            return [$user, $this->issueToken($user)];
+        });
 
         return response()->json([
             'success' => true,
@@ -97,6 +89,19 @@ class AuthController extends Controller
                 'user' => $this->serializeUser($user),
             ],
         ], 201);
+    }
+
+    private function issueToken(User $user): string
+    {
+        $plainToken = Str::random(64);
+        ApiToken::create([
+            'user_id' => $user->id,
+            'name' => 'mobile',
+            'token' => hash('sha256', $plainToken),
+            'last_used_at' => now(),
+        ]);
+
+        return $plainToken;
     }
 
     public function me(Request $request): JsonResponse

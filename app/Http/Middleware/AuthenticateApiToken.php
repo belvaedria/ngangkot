@@ -10,8 +10,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthenticateApiToken
 {
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, string $mode = 'required'): Response
     {
+        if ($mode === 'optional' && ! $request->hasHeader('Authorization')) {
+            return $next($request);
+        }
+
         $plainToken = $request->bearerToken();
         if (! is_string($plainToken) || trim($plainToken) === '') {
             return response()->json([

@@ -1,10 +1,10 @@
 <?php
 
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-
-
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,7 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->render(function (QueryException $error, Request $request) {
+            if ($request->is('api/auth/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Layanan akun sedang tidak tersedia. Coba lagi nanti.',
+                ], 503);
+            }
+        });
     })->create();
-
-    
