@@ -58,6 +58,14 @@
                     <p class="text-xs text-slate-500 font-bold">Alamat Domisili</p>
                     <p class="font-semibold">{{ $profile->alamat_domisili ?? '-' }}</p>
                 </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-bold">Telepon</p>
+                    <p class="font-semibold">{{ $profile->phone ?? '-' }}</p>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-bold">Kota</p>
+                    <p class="font-semibold">{{ $profile->city ?? '-' }}</p>
+                </div>
             </div>
 
             <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">

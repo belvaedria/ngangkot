@@ -30,6 +30,11 @@ class VerifikasiController extends Controller
     public function approve($id)
     {
         $profile = DriverProfile::findOrFail($id);
+
+        if (!$profile->foto_ktp || !$profile->foto_sim) {
+            return back()->withErrors('Dokumen KTP/SIM belum lengkap.');
+        }
+
         $profile->update(['status' => 'verified']);
 
         return redirect()->route('admin.verifikasi.index')
