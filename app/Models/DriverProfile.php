@@ -13,6 +13,8 @@ class DriverProfile extends Model
         'foto_sim',
         'alamat_domisili',
         'status',
+        'phone',
+        'city',
     ];
 
     public function user()
