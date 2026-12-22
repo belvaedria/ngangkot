@@ -26,11 +26,11 @@
     guestOpen: false
   }"
   x-init="@json($showSidebar) ? $dispatch('collapse-dashboard-sidebar') : null"
-  class="min-h-screen flex flex-col relative"
+  class="min-h-screen flex flex-col relative max-md:[--sidebar-width:0px]"
 >
 
     {{-- MAP background --}}
-    <div class="absolute inset-0 z-0" id="map"></div>
+    <div class="absolute inset-x-0 top-0 bottom-20 md:bottom-0 z-0" id="map"></div>
 
     {{-- Content wrapper --}}
     <div class="relative z-10 flex-1 overflow-y-auto custom-scroll p-6 md:p-10 pointer-events-none"
@@ -375,11 +375,11 @@
     lucide.createIcons();
 
     // --- MAP ---
-    var map = L.map('map', { zoomControl: false, attributionControl: false }).setView([-6.917464, 107.619122], 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    var map = L.map('map', { zoomControl: false }).setView([-6.917464, 107.619122], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap'
-    }).addTo(this.map);
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>'
+    }).addTo(map);
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 

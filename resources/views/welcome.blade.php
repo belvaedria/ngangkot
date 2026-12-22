@@ -45,7 +45,10 @@
                 <div class="relative w-full max-w-md bg-white p-2 rounded-[3rem] shadow-2xl border-4 border-slate-50 rotate-[-3deg] hover:rotate-0 transition-transform duration-700">
                     <div class="bg-slate-100 rounded-[2.5rem] overflow-hidden h-[500px] relative">
                         <!-- Peta Statis -->
-                        <div id="hero-map" class="absolute inset-0 w-full h-full opacity-60 mix-blend-multiply"></div>
+                        <div id="hero-map" aria-hidden="true" class="absolute inset-0 w-full h-full opacity-60 mix-blend-multiply"></div>
+                        <p class="absolute bottom-0 inset-x-0 text-center bg-white/95 text-[11px] leading-5 text-slate-700">
+                            © <a class="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>
+                        </p>
                         
                         <!-- Elemen UI Mockup -->
                         <div class="absolute top-8 left-6 right-6 space-y-3">
@@ -171,7 +174,7 @@
         scrollWheelZoom: false 
     }).setView([-6.917464, 107.619122], 13);
     
-    L.tileLayer('https://{s}[.basemaps.cartocdn.com/light_all/](https://.basemaps.cartocdn.com/light_all/){z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19
     }).addTo(map);
 

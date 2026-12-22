@@ -7,18 +7,17 @@
 <div
   x-data="trayekPage()"
   x-init="initPage()"
-  class="relative w-full h-screen overflow-hidden"
+  class="relative w-full h-screen overflow-hidden grid grid-rows-[45%_55%] pb-20 md:block md:pb-0"
 >
 
   {{-- MAP --}}
-  <div id="map" class="absolute inset-0 z-0"></div>
+  <div id="map" class="relative md:absolute md:inset-0 z-0"></div>
 
   {{-- SIDEBAR TRAYEK --}}
   <aside
-    class="fixed top-0 h-screen w-[380px] bg-white/95 backdrop-blur-xl
+    class="md:fixed md:top-0 md:left-[var(--sidebar-width)] md:h-screen md:w-[380px] bg-white/95 backdrop-blur-xl
            border-r border-slate-200 shadow-xl z-50
            overflow-hidden flex flex-col"
-    style="left: var(--sidebar-width, 88px);"
   >
 
     {{-- HEADER --}}
@@ -82,8 +81,11 @@
       {{-- GAMBAR VISUALISASI ANGKOT --}}
       <img
         class="w-full h-40 object-contain rounded-xl bg-slate-50 border border-slate-200"
-        :src="`/images/${selectedDetail?.gambar_url}.png`"
-        x-on:error="$event.target.src = `/images/${selectedDetail?.gambar_url}.jpg`"
+        :src="selectedDetail ? `/images/${selectedDetail.gambar_url || 'default'}.png` : null"
+        x-on:error="
+          if ($el.src.endsWith('/default.png')) return;
+          $el.src = $el.src.endsWith('.png') ? $el.src.replace(/\.png$/, '.jpg') : '/images/default.png';
+        "
         alt="Visualisasi angkot"
       />
 
@@ -222,9 +224,9 @@ function trayekPage() {
         scrollWheelZoom: true
       }).setView([-6.9147, 107.6098], 12);
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap'
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>'
       }).addTo(this.map);
 
       this.angkotLayer = L.layerGroup().addTo(this.map);
