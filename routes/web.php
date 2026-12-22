@@ -27,8 +27,6 @@ use App\Http\Controllers\Admin\LaporanController as AdmLaporan;
 use App\Http\Controllers\Admin\ArtikelController as AdmArtikel;
 use App\Http\Controllers\Admin\FaqController as AdmFaq;
 
-use App\Http\Controllers\API\TrayekController;
-
 
 /*
 |--------------------------------------------------------------------------
@@ -40,8 +38,7 @@ use App\Http\Controllers\API\TrayekController;
 Route::get('/', [PublicController::class, 'index'])->name('home');
 Route::view('/tentang-kami', 'about')->name('about');
 
-Route::get('/api/trayeks', [TrayekController::class, 'index']);
-Route::get('/api/trayeks/{kode}', [TrayekController::class, 'show']);
+Route::get('/unduh/{app}', [PublicController::class, 'download'])->name('apk.download');
 
 Route::get('/trayek/{kode}', [PublicController::class, 'trayekIndex'])->name('passenger.trayek');
 Route::get('/passenger/trayek', [PublicController::class, 'trayekIndex'])->name('passenger.trayek');
@@ -100,6 +97,9 @@ Route::get('/dashboard', function () {
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth'])->group(function () {
+
+    Route::get('/dokumen-pengemudi/{profile}/{type}', [DriverProfileController::class, 'document'])
+        ->whereIn('type', ['ktp', 'sim'])->name('driver.document');
 
     // profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

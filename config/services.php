@@ -49,8 +49,4 @@ return [
     'key' => env('GOOGLE_GEOCODING_API_KEY'),
 ],
 
-'driver_tracking' => [
-    'token' => env('DRIVER_TRACKING_TOKEN'),
-],
-
 ];

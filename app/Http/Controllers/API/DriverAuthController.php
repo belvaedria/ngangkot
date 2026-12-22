@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Models\Angkot;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -80,10 +81,10 @@ class DriverAuthController extends Controller
         unset($data['name'], $data['foto_ktp'], $data['foto_sim']);
 
         if ($request->hasFile('foto_ktp')) {
-            $data['foto_ktp'] = $request->file('foto_ktp')->store('driver/ktp', 'public');
+            $data['foto_ktp'] = $request->file('foto_ktp')->store('driver/ktp', 'local');
         }
         if ($request->hasFile('foto_sim')) {
-            $data['foto_sim'] = $request->file('foto_sim')->store('driver/sim', 'public');
+            $data['foto_sim'] = $request->file('foto_sim')->store('driver/sim', 'local');
         }
 
         $profile->fill($data);
@@ -99,7 +100,12 @@ class DriverAuthController extends Controller
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+        abort_unless($user->role === 'driver', 403);
+        Angkot::where('user_id', $user->id)->where('is_active', true)->update([
+            'is_active' => false, 'lat_sekarang' => null, 'lng_sekarang' => null,
+        ]);
+        $user->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Logout berhasil']);
     }

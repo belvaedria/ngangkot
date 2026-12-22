@@ -89,6 +89,6 @@ class TrayekController extends Controller
                 'updated_at',
             ]);
 
-        return response()->json($angkots);
+        return response()->json($angkots)->header('Cache-Control', 'no-store');
     }
 }

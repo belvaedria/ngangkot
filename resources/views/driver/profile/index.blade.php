@@ -73,7 +73,7 @@
                     <p class="text-xs text-slate-500 font-bold mb-2">Foto KTP</p>
                     @if($profile->foto_ktp)
                         <img class="w-full max-w-xs rounded-xl border"
-                             src="{{ asset('storage/'.$profile->foto_ktp) }}">
+                             src="{{ route('driver.document', [$profile, 'ktp']) }}">
                     @else
                         <p class="text-slate-400">Belum diunggah</p>
                     @endif
@@ -82,7 +82,7 @@
                     <p class="text-xs text-slate-500 font-bold mb-2">Foto SIM</p>
                     @if($profile->foto_sim)
                         <img class="w-full max-w-xs rounded-xl border"
-                             src="{{ asset('storage/'.$profile->foto_sim) }}">
+                             src="{{ route('driver.document', [$profile, 'sim']) }}">
                     @else
                         <p class="text-slate-400">Belum diunggah</p>
                     @endif

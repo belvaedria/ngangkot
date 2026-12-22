@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\API\HealthController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\TrayekController;
 use App\Http\Controllers\API\NavigasiController;
@@ -13,10 +13,9 @@ use App\Http\Controllers\API\EdukasiController;
 use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\LaporanController;
 
-Route::get('/trayek/{trayek}/angkot-aktif', [TrayekController::class, 'angkotAktif']);
+Route::get('/health', HealthController::class);
 Route::get('/trayeks', [TrayekController::class, 'index']);
 Route::get('/trayeks/{kode}', [TrayekController::class, 'show']);
-Route::post('/navigasi/cari', [NavigasiController::class, 'searchRoute']);
 
 // Pengemudi (aplikasi mobile)
 Route::prefix('driver')->group(function () {
@@ -27,6 +26,12 @@ Route::prefix('driver')->group(function () {
         Route::get('/me', [DriverAuthController::class, 'me']);
         Route::post('/profile', [DriverAuthController::class, 'updateProfile']);
         Route::post('/logout', [DriverAuthController::class, 'logout']);
+
+        Route::prefix('tracking')->middleware('throttle:30,1')->group(function () {
+            Route::post('/start', [DriverTrackingController::class, 'start']);
+            Route::post('/update', [DriverTrackingController::class, 'update']);
+            Route::post('/stop', [DriverTrackingController::class, 'stop']);
+        });
 
         // Armada
         Route::get('/trayeks', [DriverArmadaController::class, 'trayeks']);
@@ -63,23 +68,6 @@ Route::get('/places/reverse', [
     GooglePlacesController::class, 'reverse'
 ])->middleware('throttle:60,1');
 
-// Pelacakan GPS pengemudi
-Route::prefix('driver/tracking')
-    ->middleware('throttle:30,1')
-    ->group(function () {
-
-        Route::post('/start', [
-            DriverTrackingController::class, 'start'
-        ]);
-
-        Route::post('/update', [
-            DriverTrackingController::class, 'update'
-        ]);
-
-        Route::post('/stop', [
-            DriverTrackingController::class, 'stop'
-        ]);
-    });
 Route::get('/edukasi', [EdukasiController::class, 'index']);
 
 Route::post('/auth/login', [AuthController::class, 'login']);

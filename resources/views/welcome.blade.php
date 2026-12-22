@@ -148,13 +148,36 @@
             </div>
             
             <!-- Banner Ajakan Login di Bawah -->
-            <div class="mt-24 bg-slate-900 rounded-[3rem] p-10 md:p-20 text-center text-white relative overflow-hidden shadow-2xl">
+            <div class="mt-24 bg-slate-900 rounded-[3rem] px-5 py-12 md:p-20 text-center text-white relative overflow-hidden shadow-2xl">
                 <div class="relative z-10">
                     <h2 class="text-3xl md:text-5xl font-black mb-6 tracking-tight">Siap Menjelajah Bandung?</h2>
                     <p class="text-slate-400 mb-10 text-lg max-w-xl mx-auto font-medium">Bergabung dengan ribuan wargi lainnya yang sudah beralih ke transportasi cerdas.</p>
-                    <a href="{{ route('login') }}" class="inline-block bg-white text-slate-900 px-12 py-4 rounded-2xl font-bold text-sm hover:bg-blue-50 transition transform hover:-translate-y-1 shadow-xl">
+                    <a href="{{ route('login') }}" class="inline-block bg-white text-slate-900 px-6 sm:px-12 py-4 rounded-2xl font-bold text-sm hover:bg-blue-50 transition transform hover:-translate-y-1 shadow-xl">
                         Masuk ke Aplikasi
                     </a>
+                    <div class="mt-9 mx-auto max-w-3xl border-t border-white/20 pt-7">
+                        <h3 class="text-sm text-blue-100 font-bold mb-4">Unduh APK Android</h3>
+                        <div class="grid sm:grid-cols-2 gap-3 text-left">
+                            @foreach ($downloads as $app => $download)
+                                <a @if ($download['size'])
+                                       href="{{ route('apk.download', $app) }}" download
+                                   @else
+                                       role="link" aria-disabled="true"
+                                   @endif
+                                   class="flex items-center gap-4 p-4 rounded-2xl border border-white/20 bg-white/10
+                                          {{ $download['size'] ? 'hover:bg-blue-600 focus-visible:ring-2 transition-colors' : 'cursor-not-allowed' }}">
+                                    <i data-lucide="{{ $app === 'pengemudi' ? 'bus' : 'smartphone' }}" aria-hidden="true" class="w-6 h-6 shrink-0 text-blue-200"></i>
+                                    <span class="grow">
+                                        <span class="block font-bold text-sm">{{ $download['label'] }}</span>
+                                        <span class="block text-xs text-blue-100 mt-1">{{ $download['size'] ?? 'Belum tersedia' }}</span>
+                                    </span>
+                                    @if ($download['size'])
+                                        <i data-lucide="download" aria-hidden="true" class="w-5 h-5 shrink-0"></i>
+                                    @endif
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
                 <!-- Dekorasi -->
                 <div class="absolute top-0 left-0 w-full h-full opacity-20 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-500 via-slate-900 to-slate-900"></div>
