@@ -198,6 +198,7 @@
     }).setView([-6.917464, 107.619122], 13);
     
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        referrerPolicy: 'strict-origin',
         maxZoom: 19
     }).addTo(map);
 

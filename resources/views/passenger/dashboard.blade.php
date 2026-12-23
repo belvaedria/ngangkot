@@ -377,6 +377,7 @@
     // --- MAP ---
     var map = L.map('map', { zoomControl: false }).setView([-6.917464, 107.619122], 13);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        referrerPolicy: 'strict-origin',
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>'
     }).addTo(map);
